@@ -7,14 +7,15 @@
 <title>الرحلة الذكية | رحلة المحطات – اللغة العربية للصف السادس</title>
 <link rel="icon" href="./assets/planet.svg">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/font.woff2">
-<link rel="stylesheet" href="./style.css">
-<script defer src="./app.js"></script>
+<link rel="stylesheet" href="./style.css?v=2">
+<script defer src="./app.js?v=2"></script>
 </head>
 <body class="night">
 <div class="sky" aria-hidden="true"></div>
 <header>
   <div class="brand"><img src="./assets/planet.svg" alt="">اللغة العربية <span>الصف السادس</span></div>
   <div class="controls">
+    <button id="effects" aria-label="المؤثرات الصوتية" aria-pressed="true" data-icon="audio"></button>
     <button id="help" aria-label="طريقة اللعب" title="طريقة اللعب" data-icon="help"></button>
     <button id="motion" aria-label="إيقاف الحركة" title="إيقاف الحركة" data-icon="pause"></button>
     <button id="screen" aria-label="ملء الشاشة" title="ملء الشاشة" data-icon="full"></button>
@@ -52,4 +53,11 @@
 <footer><span>أبوظبي <b>•</b> العام الدراسي <bdi>٢٠٢٥ – ٢٠٢٦</bdi></span><a target="_blank" rel="noopener" href="sheet/" data-icon="sheet">نسخة الصفحة الواحدة</a></footer>
 <dialog aria-labelledby="heading"><button id="close" aria-label="إغلاق" data-icon="cross"></button><h2 id="heading"></h2><div id="message"></div><div class="choices"></div></dialog>
 <div role="status" id="notice"></div>
+<div id="sounds" hidden>
+  <audio id="tap" preload="auto" src="assets/audio/tap.mp3"></audio>
+  <audio id="step" preload="auto" src="assets/audio/step.mp3"></audio>
+  <audio id="launch" preload="auto" src="assets/audio/launch.mp3"></audio>
+  <audio id="complete" preload="auto" src="assets/audio/complete.mp3"></audio>
+  <audio id="finish" preload="auto" src="assets/audio/finish.mp3"></audio>
+</div>
 </body></html>

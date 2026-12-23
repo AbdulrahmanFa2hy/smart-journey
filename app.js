@@ -17,6 +17,7 @@ const paths = {
   rocket:'M9 15 6 12Q11 2 22 2q0 11-10 16l-3-3ZM10 6H6l-4 5 5 1M18 14v4l-5 4-1-5M6 16q-3 0-4 6 6-1 6-4M17.5 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   left:'M21 12H3m7 7-7-7 7-7',right:'M3 12h18m-7-7 7 7-7 7',
   audio:'M3 9v6h4l5 4V5L7 9ZM16 9q3 3 0 6M19 5q6 7 0 14',
+  mute:'M3 9v6h4l5 4V5L7 9ZM16 9l6 6M16 15l6-6',
   check:'m4 12 5 5L20 6',cross:'M6 6l12 12M18 6 6 18',
   undo:'M3 10h12a6 6 0 0 1 0 12h-5M9 4l-6 6 6 6',
   save:'M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5'
@@ -82,24 +83,76 @@ $('#help').onclick=()=>ask('كيف أشارك في الرحلة؟',
 
 const descriptions=['','','عين','','يد','','سهيل','حمدة','الأب','الأم','صاروخ','نظارة','قلب','ماء','جبل','قبعة','آثار أقدام'];
 const img = k => '<img class="pic" src="'+base+k+'.png" alt="'+(descriptions[k]||'')+'">';
-let playing;
+// Each word or instruction has a single reusable, on-demand audio element.
+const sounds=$('#sounds'), effects=$('#effects');
+const clips=new Map();
+let playing=null, activeEffect=null, effectsOn=true;
+const soundKey='smart-journey-effects';
+function stopEffect() {
+  activeEffect?.pause();
+  activeEffect=null;
+}
+function effect(id) {
+  if(!effectsOn || playing) return;
+  stopEffect();
+  const player=$('#'+id,sounds);
+  activeEffect=player;
+  player.currentTime=0;
+  player.play().catch(()=>{ /* Optional cues never interrupt the activity. */ });
+}
+function setEffects(on) {
+  effectsOn=on;
+  if(!on) stopEffect();
+  effects.setAttribute('aria-pressed',on);
+  effects.innerHTML=icon(on?'audio':'mute');
+  effects.title=on?'كتم المؤثرات الصوتية':'تشغيل المؤثرات الصوتية';
+}
+try { effectsOn=localStorage.getItem(soundKey)!=='off' } catch {}
+setEffects(effectsOn);
+effects.onclick=()=>{
+  setEffects(!effectsOn);
+  try { localStorage.setItem(soundKey,effectsOn?'on':'off') } catch {}
+  effect('tap');
+};
+window.addEventListener('storage',e=>{if(e.key===soundKey)setEffects(e.newValue!=='off')});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){stopSound();stopEffect()}
+});
 function stopSound() {
   if(playing) {
     playing.player.pause();
     playing.b.classList.remove('playing');
+    playing.b.setAttribute('aria-pressed','false');
     playing=null;
   }
 }
-function listen(b,k) {
+function voice(b,key,label) {
+  if(!clips.has(key)){
+    const player=make('audio','','',sounds);
+    player.preload='none';
+    player.src=base+'audio/'+key+'.mp3';
+    clips.set(key,player);
+  }
+  const player=clips.get(key);
+  b.setAttribute('aria-label',label);
+  b.setAttribute('aria-pressed','false');
+  b.title=label;
+  b.onclick=()=>listen(b,player);
+}
+function listen(b,player) {
+  const sameButton=playing?.b===b;
+  stopEffect();
   stopSound();
-  const player=new Audio(base+k+'.mp3');
-  playing={player,b};
+  if(sameButton)return;
+  player.currentTime=0;
+  const attempt=playing={player,b};
   b.classList.add('playing');
-  player.onended=()=>{if(playing?.player===player)stopSound()};
+  b.setAttribute('aria-pressed','true');
+  player.onended=()=>{if(playing===attempt)stopSound()};
   player.play().catch(e=>{
-    if(e.name!=='AbortError' && playing?.player===player) {
+    if(playing===attempt) {
       stopSound();
-      notice('تعذّر تشغيل الصوت. جرّب مرة أخرى.');
+      if(e.name!=='AbortError')notice('تعذّر تشغيل الصوت. جرّب مرة أخرى.');
     }
   });
 }
@@ -109,6 +162,7 @@ let current=0, done=false;
 function section(title,points=0,hint='') {
   const i=sections.length;
   const s=make('section','activity','<div class="heading"><h2 tabindex="-1"><span>'+ar(i+1)+'</span>'+title+'</h2><small>'+ (points?(points===2?'درجتان':ar(points)+' درجات'):'تدريب')+'</small></div>',$('#activities'));
+  voice(button($('.heading',s),'speak',icon('audio')),'guide-'+(i+1),'استمع إلى تعليمات النشاط '+ar(i+1));
   if(hint) make('p','hint',hint,s);
   sections.push(s);
   const b=button($('#steps'),'',ar(i+1),()=>go(i));
@@ -122,6 +176,7 @@ function select(group, items, callback) {
     const b=button(group,'option',label,()=>{
       buttons.forEach(btn=>btn.setAttribute('aria-pressed',btn===b));
       callback(value);
+      effect('tap');
     });
     b.setAttribute('aria-pressed','false');
     return b;
@@ -145,8 +200,8 @@ function options(row,items,correct) {
 const words=section('أنظر وأقرأ مع المعلمة',0,'اضغط على كل صورة لتسمع الكلمة.');
 const vocab=make('div','gallery','',words);
 for(const k of [6,7,8,9,10,11]) {
-  const b=button(vocab,'listen',img(k)+'<span>'+descriptions[k]+icon('audio')+'</span>',()=>listen(b,k));
-  b.setAttribute('aria-label','استمع إلى كلمة '+descriptions[k]);
+  const b=button(vocab,'listen',img(k)+'<span>'+descriptions[k]+icon('audio')+'</span>');
+  voice(b,k,'استمع إلى كلمة '+descriptions[k]);
 }
 const match=section('أصل الصورة بالكلمة المناسبة',5);
 for(const k of [6,10,12,11,8]) {
@@ -156,6 +211,7 @@ for(const k of [6,10,12,11,8]) {
 const choose=section('أختار الصورة الصحيحة',3);
 for(const [q,list,k] of [['أين الصاروخ؟',[13,10,14],10],['أين النظارة؟',[15,16,11],11],['من سهيل؟',[7,6,8],6]]) {
   const row=make('div','row choose','<strong>'+q+'</strong>',choose);
+  voice(button($('strong',row),'speak',icon('audio')),'question-'+k,'استمع إلى السؤال '+q);
   options(row,list.map(n=>[n,img(n)]),k);
 }
 const write=section('أتتبّع الكلمة ثم أكتبها',3);
@@ -173,27 +229,31 @@ for(const [k,letters,word] of [[12,'بقل','قلب'],[8,'بأ','أب']]) {
       b.disabled=true;
       output.textContent+=l;
       record(output.textContent,output.textContent.length===letters.length);
+      effect(output.textContent.length===letters.length?'complete':'tap');
     });
   }
   button(row,'clear','مسح',()=>{
     output.textContent='';
     all('.letter',row).forEach(b=>b.disabled=false);
     record('');
+    effect('tap');
   });
 }
 const tf=section('صح أم خطأ؟ أختار الإجابة',3);
 for(const [k,s,correct] of [[10,'هذا صاروخ.','صح'],[12,'هذه نظارة.','خطأ'],[2,'هذه عين.','صح']]) {
   const row=make('div','row tf',img(k)+'<strong>'+s+'</strong>',tf);
+  voice(button($('strong',row),'speak',icon('audio')),'phrase-'+k,'استمع إلى الجملة '+s);
   options(row,[['صح',icon('check')+'صح'],['خطأ',icon('cross')+'خطأ']],correct);
 }
 const commands=section('أسمع وأنفّذ مع المعلمة',0,'استمع إلى كل أمر، ثم ضع علامة صح بعد تنفيذه.');
 const tasks=make('div','gallery commands','',commands);
 for(const [k,t] of [[4,'ارفعْ يدك'],[19,'قِفْ'],[20,'اجلسْ'],[21,'افتحْ الكتاب']]) {
   const card=make('div','task','',tasks);
-  const b=button(card,'listen',img(k)+'<span>'+t+icon('audio')+'</span>',()=>listen(b,k));
-  b.setAttribute('aria-label','استمع إلى الأمر '+t);
+  const b=button(card,'listen',img(k)+'<span>'+t+icon('audio')+'</span>');
+  voice(b,k,'استمع إلى الأمر '+t);
   make('label','','<input type="checkbox" aria-label="نفّذت أمر '+t+'"> نفّذتُ الأمر',card);
 }
+tasks.onchange=e=>effect(e.target.checked?'complete':'tap');
 const drawing=section('أرسم سهيل في الفضاء');
 const tools=make('div','tools','<label>اللون <input type="color" value="#325aed"></label>',drawing);
 const cv=make('canvas','','',drawing);
@@ -263,8 +323,9 @@ function update() {
   prev.hidden=sheet;
   prev.innerHTML=icon('right')+(current?'السابق':'البداية');
 }
-function go(i,row) {
+function go(i,row,cue='step') {
   stopSound();
+  effect(cue);
   current=i;
   if(!sheet) {
     intro.hidden=true;
@@ -279,11 +340,12 @@ function go(i,row) {
 }
 $('form').onsubmit=e=>{
   e.preventDefault();
-  go(0);
+  go(0,null,sheet?'step':'launch');
 };
 prev.onclick=()=>{
   if(current)return go(current-1);
   stopSound();
+  effect('step');
   work.hidden=true;
   intro.hidden=false;
   window.scrollTo(0,0);
@@ -305,7 +367,7 @@ function grade() {
     const ok=m.value===m.correct;
     if(ok) score++;
     m.row.classList.add('marked',ok?'right':'wrong');
-    all('button,input',m.row).forEach(b=>b.disabled=true);
+    all('button:not(.speak),input',m.row).forEach(b=>b.disabled=true);
     const answer=typeof m.correct==='number'?descriptions[m.correct]:m.correct;
     make('small','feedback',ok?icon('check')+'صحيح':icon('cross')+'الصواب '+answer,m.row);
   }
@@ -323,6 +385,7 @@ function grade() {
   button(actions,'',icon('undo')+'إعادة المحاولة',()=>ask('بدء رحلة جديدة؟','سيتم مسح جميع الإجابات والرسم الحالي.',[['رجوع'],['ابدأ من جديد',()=>location.reload()]]));
   update();
   showResult();
+  effect(percent>=60?'finish':'complete');
   if(!document.body.classList.contains('still') && percent>=60) {
     for(let i=0;i<55;i++) {
       const bit=make('i','confetti','',document.body);
