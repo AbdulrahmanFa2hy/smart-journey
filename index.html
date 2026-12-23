@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050932">
+<title>الرحلة الذكية | رحلة المحطات – اللغة العربية للصف السادس</title>
+<link rel="icon" href="./assets/planet.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/font.woff2">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body class="night">
+<div class="sky" aria-hidden="true"></div>
+<header>
+  <div class="brand"><img src="./assets/planet.svg" alt="">اللغة العربية <span>الصف السادس</span></div>
+  <div class="controls">
+    <button id="help" aria-label="طريقة اللعب" title="طريقة اللعب" data-icon="help"></button>
+    <button id="motion" aria-label="إيقاف الحركة" title="إيقاف الحركة" data-icon="pause"></button>
+    <button id="screen" aria-label="ملء الشاشة" title="ملء الشاشة" data-icon="full"></button>
+  </div>
+</header>
+<main>
+<div id="intro">
+  <div class="copy">
+    <h1>الرحلة <em>الذكية<svg viewBox="0 0 220 15" aria-hidden="true"><path d="M3 12Q89 -7 218 9Q102 5 3 15Z" fill="currentColor"/></svg></em></h1>
+    <p>اكتشف اللغة العربية مع سهيل في الفضاء!</p>
+    <div class="facts"><span data-icon="route">١٠ محطات</span><span data-icon="star">١٦ درجة</span></div>
+    <form autocomplete="off">
+      <div class="fields">
+        <label>الاسم<span data-icon="user"><input id="name" placeholder="اكتب اسمك" maxlength="45"></span></label>
+        <label>الصف / الشعبة<span data-icon="book"><input id="group" placeholder="مثال: ٦ / أ" maxlength="20"></span></label>
+      </div>
+      <button class="primary launch" data-icon="rocket">ابدأ الرحلة<i data-icon="left"></i></button>
+    </form>
+  </div>
+  <div class="pilot"><img src="assets/suhail.webp" fetchpriority="high" alt="سهيل يلوّح بيده في الفضاء"></div>
+</div>
+<div id="work" hidden>
+  <nav aria-label="الانتقال بين الأنشطة">
+    <div class="meter"><span id="progress"></span><progress max="16" value="0" aria-label="عدد الإجابات"></progress></div>
+    <div id="steps"></div>
+  </nav>
+  <div id="activities"></div>
+  <div class="actions">
+    <button id="prev" data-icon="right">السابق</button>
+    <button id="next" class="primary"></button>
+  </div>
+</div>
+<section id="result" hidden tabindex="-1"></section>
+</main>
+<footer><span>أبوظبي <b>•</b> العام الدراسي <bdi>٢٠٢٥ – ٢٠٢٦</bdi></span><a target="_blank" rel="noopener" href="sheet/" data-icon="sheet">نسخة الصفحة الواحدة</a></footer>
+<dialog aria-labelledby="heading"><button id="close" aria-label="إغلاق" data-icon="cross"></button><h2 id="heading"></h2><div id="message"></div><div class="choices"></div></dialog>
+<div role="status" id="notice"></div>
+</body></html>
